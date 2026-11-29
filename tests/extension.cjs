@@ -52,6 +52,15 @@ const root = path.resolve(__dirname, '..');
     const preview=page.getByRole('region',{name:'Comment preview'});await preview.waitFor();
     await preview.getByText('HTML thought to keep across visits.',{exact:true}).waitFor();
     assert.equal(await preview.locator('time').count(),2);
+    // Preview size is independent of ordinary window dimensions; long text scrolls inside it.
+    const shortSize=await preview.boundingBox();assert.equal(shortSize.width,260);assert.ok(shortSize.height<=180);
+    await preview.locator('.body').evaluate(el=>{el.dataset.original=el.textContent;el.textContent=('A longer thought with context. ').repeat(100);});
+    const longSize=await preview.boundingBox();assert.equal(longSize.height,180);
+    assert.equal(await preview.evaluate(el=>el.scrollHeight>el.clientHeight),true);
+    await page.setViewportSize({width:600,height:700});
+    const narrowSize=await preview.boundingBox();assert.equal(narrowSize.width,longSize.width);assert.equal(narrowSize.height,longSize.height);
+    await page.setViewportSize({width:1440,height:1000});
+    await preview.locator('.body').evaluate(el=>{el.textContent=el.dataset.original;delete el.dataset.original;});
     await page.screenshot({path:root+'/preview-hover-comment.png'});
     // Move into the preview and open its edit action without losing it.
     await preview.getByRole('button',{name:'Open / edit'}).click();
