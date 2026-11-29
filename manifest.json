@@ -1,0 +1,43 @@
+{
+  "manifest_version": 3,
+  "name": "Line Notes",
+  "version": "2.4.0",
+  "description": "Automatic HTML annotations: select to comment, hover to review, and keep dated notes saved in your browser.",
+  "minimum_chrome_version": "105",
+  "permissions": [
+    "activeTab",
+    "scripting",
+    "storage",
+    "contextMenus"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "Line Notes \u00b7 toggle page notes"
+  },
+  "options_page": "notebook.html",
+  "commands": {
+    "_execute_action": {
+      "suggested_key": {
+        "default": "Alt+Shift+M"
+      },
+      "description": "Toggle notes on this page"
+    }
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "http://*/*",
+        "https://*/*",
+        "file:///*"
+      ],
+      "js": [
+        "core.js",
+        "ui.js",
+        "content.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ]
+}

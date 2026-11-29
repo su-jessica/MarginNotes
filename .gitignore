@@ -1,0 +1,16 @@
+# Environment variables and credentials (at any directory depth)
+.env
+.env.*
+*.env
+*.env.*
+*.pem
+*.key
+
+# Local files and development dependencies
+.DS_Store
+node_modules/
+*.log
+coverage/
+playwright-report/
+test-results/
+*.zip
