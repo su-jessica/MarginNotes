@@ -2,7 +2,7 @@
 
 MarginNotes is a Chrome extension (currently displayed as **Line Notes** in Chrome) for comments and questions attached to your highlights, with a collapsible notes margin on the same HTML page. Select text → **Comment**, **Question**, or **Highlight**. Highlight immediately saves just that passage; Comment and Question open the writing box. Your thought autosaves in this browser after a short pause. The selection toolbar appears automatically on supported HTML pages; no activation click or right-click is needed.
 
-![Notes margin and comment-location rail](preview-margin-and-rail.png)
+![Notes margin and comment-location marks](preview-margin-and-rail.png)
 
 ![Automatic selection toolbar](preview-automatic-toolbar.png)
 
@@ -37,11 +37,11 @@ There is one optional connection per note. It autosaves with your writing and ap
 
 ![Linking a thought to a question](preview-question-link.png)
 
-### The right-hand margin and scroll rail
+### The right-hand margin and location marks
 
-- The page-edge button, extension icon, or keyboard shortcut toggles the notes margin. × collapses it. The thin rail remains visible on supported pages.
+- The page-edge button, extension icon, or keyboard shortcut toggles the notes margin. × collapses it. Small comment-location marks remain at the right edge on supported pages.
 - The margin lists all notes for this page in passage order, with search and type/status filters. **Find passage** jumps to the highlighted line; **Edit / reply** opens its editor on the same page.
-- Colored marks along the rail show comment positions across the whole document, including notes outside the current viewport. Click a mark to jump to its passage. This only navigates: it does not open the notes column or a note popover, and leaves the column’s current open/closed state unchanged. Closely spaced marks combine. The shaded section indicates your current viewport; clicking empty rail space scrolls there.
+- Colored marks at the right edge show comment positions across the whole document, including notes outside the current viewport. Click a mark to jump to its passage. This only navigates: it does not open the notes column or a note popover, and leaves the column’s current open/closed state unchanged. Closely spaced marks combine. There is no added scrollbar track or viewport thumb; the space between marks stays clear.
 - On desktop, opening the margin temporarily limits the page root’s width to make room for the column. Closing it restores the previous inline maximum width. Sites with fixed-width or fixed-position layouts may not fully reflow; collapse the column to read those areas. On narrow screens the column overlays the page.
 - The margin is for the current page. **All pages / related ideas** opens the existing cross-page review and private grouping view.
 

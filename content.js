@@ -10,7 +10,7 @@
     .notes-dock{top:0;right:24px;bottom:0;width:min(344px,calc(100vw - 44px));display:flex;flex-direction:column;border-left:1px solid #dce0d5;box-shadow:-6px 0 24px #243a2912;background:#fafbf6}
     .dock-head{padding:20px 18px 14px;border-bottom:1px solid #e4e7dd}.dock-head h2{font:25px Georgia,serif}.dock-head button{border:0;background:transparent;padding:3px 7px}.dock-tools{padding:12px 16px;border-bottom:1px solid #e4e7dd}.dock-tools input{font-size:12px}.dock-tools select{font-size:11px;padding:6px}.dock-list{overflow:auto;flex:1;padding:14px;display:grid;align-content:start;gap:12px;min-height:0;overscroll-behavior:contain}.dock-list .card{padding:13px;font-size:12px}.dock-list .body{font-size:13px}.dock-list .quote{max-height:100px;overflow:auto;font-size:13px}.dock-list article[data-active=true]{border-color:#819a70;box-shadow:0 0 0 2px #e1ebd7}.dock-foot{padding:10px 16px;border-top:1px solid #e4e7dd;font-size:11px;color:#73796a}.dock-foot button{font-size:11px;padding:5px 7px}.dock-status{padding:0 16px;font-size:12px;color:#76704f}
     .notes-toggle{top:10px;right:4px;width:28px;height:30px;padding:4px;background:#fffefb;box-shadow:0 2px 10px #243a2918;border-radius:7px;z-index:1}.notes-toggle svg{width:18px;height:18px}.notes-toggle[aria-expanded=true]{background:#e4edda;border-color:#a4b994}
-    .note-rail{right:4px;top:52px;bottom:12px;width:16px;border:1px solid #e4e7dd;border-radius:8px;background:#f7f9f2de;cursor:pointer}.rail-viewport{position:absolute;left:3px;right:3px;background:#d3dbcc88;border:1px solid #bcc8b2;border-radius:5px;pointer-events:none}.rail-tick{position:absolute;left:-2px;width:18px;min-height:9px;border-radius:3px;border:1px solid #a6b8cb;background:#8fa8c8;padding:0;z-index:1}.rail-tick.question{background:#d5b35b;border-color:#b29240}.rail-tick.both{background:#b694cb;border-color:#9675ad}.rail-tick.answered{background:#8fae7c;border-color:#718e60}.rail-tick:hover,.rail-tick:focus{width:24px;left:-8px;outline:2px solid #526d43}.rail-tick[data-active=true]{outline:2px solid #526d43}
+    .note-rail{right:6px;top:52px;bottom:12px;width:16px;pointer-events:none}.rail-tick{pointer-events:auto;position:absolute;left:-2px;width:18px;min-height:9px;border-radius:3px;border:1px solid #a6b8cb;background:#8fa8c8;padding:0;z-index:1}.rail-tick.question{background:#d5b35b;border-color:#b29240}.rail-tick.both{background:#b694cb;border-color:#9675ad}.rail-tick.answered{background:#8fae7c;border-color:#718e60}.rail-tick:hover,.rail-tick:focus{width:24px;left:-8px;outline:2px solid #526d43}.rail-tick[data-active=true]{outline:2px solid #526d43}
     @media(max-width:600px){.notes-dock{width:calc(100vw - 44px)}}
     .hover-preview{width:260px;max-width:calc(100vw - 24px);max-height:180px;overflow:auto;overscroll-behavior:contain;overflow-wrap:anywhere;font:12px/18px system-ui,sans-serif;background:#fffefb;border:1px solid #d7dbd0;border-radius:10px;box-shadow:0 5px 24px #243a2926;padding:10px}.hover-preview .body{font:12px/18px system-ui,sans-serif;margin:7px 0}.hover-preview .answer{padding:7px;margin:7px 0}.hover-preview .timestamps{font-size:9px;line-height:13px;margin-top:6px}.hover-preview article+article{border-top:1px solid #e1e5d9;padding-top:8px;margin-top:8px}.hover-preview button{font-size:11px;line-height:16px;padding:3px 6px}
     @media(max-height:204px){.hover-preview{max-height:calc(100vh - 24px)}}
@@ -45,12 +45,6 @@
   dock.append(dockHead, dockTools, dockStatus, dockList, dockFoot);
   const dockToggle = U.button('', () => setDock(dock.hidden), 'notes-toggle'); dockToggle.setAttribute('aria-label', 'Toggle page notes'); dockToggle.setAttribute('aria-expanded', 'false'); dockToggle.title = 'Open / close page notes'; dockToggle.append(icon('panel'));
   const rail = U.el('nav', 'note-rail'); rail.setAttribute('aria-label', 'Comment locations on this page'); rail.title = 'Comments along this page · click to jump';
-  const viewport = U.el('div', 'rail-viewport'); rail.append(viewport);
-  rail.addEventListener('click', event => {
-    if (event.target !== rail) return;
-    const rect = rail.getBoundingClientRect();
-    window.scrollTo({ top: Math.max(0, (event.clientY - rect.top) / rect.height * document.documentElement.scrollHeight - innerHeight / 2), behavior: 'smooth' });
-  });
   shadow.append(style, markers, rail, dock, dockToggle, selectionBar, preview, popover, toast); document.documentElement.append(host);
   const highlightStyle = U.el('style'); highlightStyle.textContent = '::highlight(margin-highlight){background:#ffed91;color:inherit}::highlight(margin-comment){background:#e0e8f5;color:inherit}::highlight(margin-question){background:#f7e5a8;color:inherit}::highlight(margin-both){background:#e8dbf3;color:inherit}::highlight(margin-answered){background:#d9e8ce;color:inherit}'; document.documentElement.append(highlightStyle);
   let notes = [], ranges = new Map(), selected = null, selectionRange = null;
@@ -180,9 +174,6 @@
   }
   function positionRail() {
     const height = rail.clientHeight, documentHeight = Math.max(innerHeight, document.documentElement.scrollHeight);
-    const thumbHeight = Math.min(height, Math.max(18, innerHeight / documentHeight * height));
-    viewport.style.height = `${thumbHeight}px`;
-    viewport.style.top = `${Math.min(height - thumbHeight, scrollY / Math.max(1, documentHeight - innerHeight) * (height - thumbHeight))}px`;
     const groups = [];
     for (const note of notes) {
       const range = ranges.get(note.id); if (!range) continue;
