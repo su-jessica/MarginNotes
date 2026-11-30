@@ -50,10 +50,10 @@ const backupPath = path.join(require('node:os').tmpdir(), 'line-notes-test-backu
   await marker.click();await popup.getByText('Curiosity needs a daily practice. How can I make room for better questions?',{exact:true}).first().waitFor();
   await page.evaluate(()=>scrollTo(0,700));await popup.waitFor({state:'hidden'});
   await page.evaluate(()=>scrollTo(0,0));await popup.waitFor({state:'visible'});
-  await popup.getByRole('button',{name:'Edit / reply'}).click();
-  await popup.getByText('Add an answer or follow-up',{exact:true}).click();
+  await popup.getByRole('button',{name:'Answer',exact:true}).click();
+  assert.equal(await popup.getByLabel('Answer / follow-up').evaluate(el=>el===el.getRootNode().activeElement),true);
   await popup.getByLabel('Answer / follow-up').fill('Keep one question after each article and revisit it on Friday.');
-  await popup.getByLabel('Answered',{exact:true}).check();
+  assert.equal(await popup.getByRole('checkbox',{name:'Answered',exact:true}).count(),0);
   await popup.getByRole('button',{name:'Done',exact:true}).click();await popup.getByRole('button',{name:'Edit / reply'}).waitFor();
   assert.equal(await page.evaluate(()=>CSS.highlights.get('margin-answered').size),1);
   // A DOM change before the target must not move the annotation to the repeated first occurrence.

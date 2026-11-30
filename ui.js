@@ -41,7 +41,7 @@
     }
     search.addEventListener('input', onChange); filter.addEventListener('change', onChange); row.append(search, filter); return { row, search, filter };
   }
-  function editor(container, note, onSave, onCancel, { inline = false, notes = [] } = {}) {
+  function editor(container, note, onSave, onCancel, { inline = false, notes = [], answerMode = false } = {}) {
     container.replaceChildren(); container.hidden = false;
     if (!inline && note.anchor) container.append(el('blockquote', 'quote', note.anchor.exact));
     const form = el('form'), segments = el('div', 'segments'); segments.setAttribute('role', 'group'); segments.setAttribute('aria-label', 'Entry type');
@@ -49,9 +49,8 @@
     const initialKind = kind;
     const textLabel = el('label', 'text-label'); const caption = el('span', '', 'Your thought');
     const text = el('textarea'); text.required = true; text.maxLength = 100000; text.value = note.text; text.rows = 3; text.placeholder = 'Add your thought…'; textLabel.append(caption, text);
-    const follow = el('details'); follow.open = Boolean(note.answer); follow.append(el('summary', '', 'Add an answer or follow-up'));
+    const follow = el('details'); follow.open = answerMode || Boolean(note.answer); follow.append(el('summary', '', 'Add an answer or follow-up'));
     const answerLabel = el('label', '', 'Answer / follow-up'); const answer = el('textarea'); answer.maxLength = 100000; answer.value = note.answer; answer.rows = 2; answerLabel.append(answer); follow.append(answerLabel);
-    const resolvedLabel = el('label', 'row'); const resolved = el('input'); resolved.type = 'checkbox'; resolved.style.width = 'auto'; resolved.checked = note.status === 'answered'; resolvedLabel.append(resolved, document.createTextNode('Answered'));
     // One optional connection keeps this first version small and predictable.
     const candidates = notes.filter(n => n.url === note.url && n.id !== note.id && hasQuestion(n));
     let connection = note.link || null;
@@ -71,7 +70,7 @@
       const option = el('option', '', label); option.value = value; relation.append(option);
     }
     relation.value = connection?.relation || 'related'; relation.disabled = !connection; relationLabel.append(relation);
-    linking.append(targetLabel, relationLabel, el('p', 'muted', 'One connection at a time. You can mark the question Answered when you are ready.'));
+    linking.append(targetLabel, relationLabel, el('p', 'muted', 'Linking an answer automatically marks that question answered.'));
     function updateLink() {
       const question = candidates.find(n => n.id === target.value);
       connection = target.value ? { questionId: target.value, questionText: question?.text || connection.questionText, relation: relation.value } : null;
@@ -80,7 +79,6 @@
     target.addEventListener('change', updateLink); relation.addEventListener('change', updateLink);
     function updateKind() {
       for (const b of segments.children) b.setAttribute('aria-pressed', String(b.dataset.kind === kind));
-      resolvedLabel.hidden = kind === 'comment';
       linking.hidden = !connection && candidates.length + (kind === 'comment' ? 0 : 1) < 2;
       text.placeholder = kind === 'question' ? 'What are you wondering?' : kind === 'both' ? 'Your observation and the question it raises…' : 'What do you think?';
     }
@@ -91,11 +89,15 @@
     const error = el('p', 'danger'); error.setAttribute('role', 'alert');
     const state = el('p', 'save-state', 'Autosaves in this browser'); state.setAttribute('role', 'status');
     const actions = el('div', 'row'); const save = el('button', 'primary', 'Done'); save.type = 'submit'; actions.append(save, button('Close', onCancel));
-    form.append(segments, textLabel, follow, resolvedLabel, linking, state, error, actions); container.append(form);
+    if (answerMode) {
+      segments.hidden = true; textLabel.hidden = true; linking.hidden = true;
+      form.append(el('p', 'eyebrow', 'Answering'), el('p', 'body', note.text));
+    }
+    form.append(segments, textLabel, follow, linking, state, error, actions); container.append(form);
     const session = crypto.randomUUID(); let timer, chain = Promise.resolve(), pending = 0, disposed = false;
     let lastSaved = { text: note.text.trim(), answer: note.answer.trim(), kind: initialKind, status: note.status, link: note.link || null };
     let persistedNote = note;
-    const values = () => ({ text: text.value.trim(), answer: answer.value.trim(), kind, status: kind !== 'comment' && resolved.checked ? 'answered' : 'open', link: connection });
+    const values = () => ({ text: text.value.trim(), answer: answer.value.trim(), kind, status: note.status, link: connection });
     const changed = current => ['text', 'answer', 'kind', 'status'].some(k => current[k] !== lastSaved[k]) || JSON.stringify(current.link) !== JSON.stringify(lastSaved.link);
     function persist() {
       clearTimeout(timer);
@@ -123,7 +125,7 @@
       try { const saved = await persist(); if (saved) { await onSave(saved); disposed = true; } }
       catch (err) { error.textContent = `Could not save: ${err.message}`; save.disabled = false; }
     });
-    text.focus({ preventScroll: true });
+    (answerMode ? answer : text).focus({ preventScroll: true });
     return {
       isDirty: () => changed(values()), isSaving: () => pending > 0,
       settled: () => chain.catch(() => {}),
@@ -147,7 +149,7 @@
     if (source) { const link = el('a', 'source', note.title || note.url); link.href = note.url; link.title = note.url; link.target = '_blank'; link.rel = 'noopener noreferrer'; article.append(link); }
     if (note.anchor && !inline) article.append(el('blockquote', 'quote', note.anchor.exact));
     if (note.text) article.append(el('p', 'body', note.text));
-    if (note.answer) { const a = el('div', 'answer'); a.append(el('div', 'eyebrow', 'Follow-up'), el('div', '', note.answer)); article.append(a); }
+    if (note.answer) { const a = el('div', 'answer'); a.append(el('div', 'eyebrow', hasQuestion(note) ? 'Answer' : 'Follow-up'), el('div', '', note.answer)); article.append(a); }
     const connections = el('div', 'connections');
     function connectionRow(label, other, fallback) {
       connections.append(el('span', 'connection-label', label));
@@ -167,7 +169,9 @@
       }
       article.append(history);
     }
-    const actions = el('div', 'row actions'); actions.append(button(note.kind === 'highlight' ? 'Add a comment' : 'Edit / reply', () => edit(note.kind === 'highlight' ? { ...note, kind: 'comment' } : note)));
+    const actions = el('div', 'row actions');
+    if (hasQuestion(note)) actions.append(button(note.answer.trim() ? 'Edit answer' : 'Answer', () => edit(note, { answerMode: true }), 'primary'));
+    actions.append(button(note.kind === 'highlight' ? 'Add a comment' : 'Edit / reply', () => edit(note.kind === 'highlight' ? { ...note, kind: 'comment' } : note)));
     if (jump && note.anchor) actions.append(button('Find passage ↗', () => jump(note)));
     const del = button('Delete', () => {
       const confirmation = el('div', 'row actions');

@@ -78,7 +78,7 @@ test('question connections survive autosave, backup validation, edits, and targe
   assert.equal(answer.history.length, 1);
   assert.equal(answer.history[0].link.relation, 'related');
   assert.deepEqual(M.validate(JSON.parse(JSON.stringify(answer))).link, answer.link);
-  assert.equal((await M.all()).find(n => n.id === question.id).status, 'open', 'A connection does not silently resolve the original question');
+  assert.equal((await M.all()).find(n => n.id === question.id).status, 'answered', 'An answer link automatically resolves the original question');
   await M.remove(question.id);
   assert.equal((await M.all())[0].link.questionText, question.text, 'Deleted targets retain a readable reference');
   const cleared = await M.save({ ...answer, link: null });
@@ -102,4 +102,40 @@ test('plain highlights save only a passage and can later become a comment', asyn
   const comment=await M.save({...saved,kind:'comment',text:'My later thought'});
   assert.equal(comment.history[0].kind,'highlight');
   assert.equal(M.validate(comment).history[0].text,'');
+});
+
+test('answer presence automatically controls status and preserves the removed answer in history', async () => {
+  const q=await M.save({...M.fresh('https://example.com','Reading'),kind:'question',text:'Why?'});
+  const answered=await M.save({...q,answer:'Because of the context.'});
+  assert.equal(answered.status,'answered');
+  const cleared=await M.save({...answered,answer:'  '});
+  assert.equal(cleared.status,'open');
+  assert.equal(cleared.history.at(-1).answer,'Because of the context.');
+});
+
+test('removing the last linked answer reopens a question, with direct answers and legacy resolutions preserved', async () => {
+  const q=await M.save({...M.fresh('https://example.com','Reading'),kind:'question',text:'Why?'});
+  const makeAnswer=()=>({...M.fresh(q.url,'Reading'),text:'An answer',link:{questionId:q.id,relation:'answers',questionText:q.text}});
+  const a=await M.save(makeAnswer()), b=await M.save(makeAnswer());
+  const loaded=(await M.all()).find(n=>n.id===q.id);
+  assert.equal(loaded.status,'answered');
+  await M.save({...loaded,text:'Why, exactly?'}); // Editing derived state must not freeze it as answered.
+  await M.remove(a.id);assert.equal((await M.all()).find(n=>n.id===q.id).status,'answered');
+  await M.save({...b,link:{...b.link,relation:'related'}});
+  assert.equal((await M.all()).find(n=>n.id===q.id).status,'open');
+  await M.save({...q,answer:'A direct answer'});await M.remove(b.id);
+  assert.equal((await M.all()).find(n=>n.id===q.id).status,'answered');
+  const legacy={...q,id:'legacy',status:'answered'};delete legacy.statusMode;storage['margin-note:legacy']=legacy;
+  await M.save({...legacy,text:'An older resolved question'});
+  assert.equal((await M.all()).find(n=>n.id==='legacy').status,'answered');
+});
+
+test('older open questions gain automatic linked-answer status without sticking after a later edit', async () => {
+  const legacy={...M.fresh('https://example.com','Reading'),text:'An old question',kind:'question'};delete legacy.statusMode;
+  storage['margin-note:'+legacy.id]=legacy;
+  const answer=await M.save({...M.fresh(legacy.url,'Reading'),text:'A linked explanation',link:{questionId:legacy.id,questionText:legacy.text,relation:'answers'}});
+  const loaded=(await M.all()).find(n=>n.id===legacy.id);
+  assert.equal(loaded.statusMode,'auto');assert.equal(loaded.status,'answered');
+  await M.save({...loaded,text:'An old question with new wording'});await M.remove(answer.id);
+  assert.equal((await M.all()).find(n=>n.id===legacy.id).status,'open');
 });

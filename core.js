@@ -28,24 +28,35 @@
       if (!note.anchor || !['exact', 'prefix', 'suffix'].every(k => typeof note.anchor[k] === 'string' && note.anchor[k].length <= 20000) || !Number.isInteger(note.anchor.start) || note.anchor.start < 0 || !note.anchor.exact) throw new Error('Invalid passage anchor.');
     }
     if (note.kind === 'highlight' && (!note.anchor || note.text || note.answer || note.link || note.status !== 'open')) throw new Error('A highlight must contain only a passage.');
+    if (note.statusMode !== undefined && note.statusMode !== 'auto') throw new Error('Invalid answer status mode.');
     if (note.history !== undefined && !Array.isArray(note.history)) throw new Error('Invalid revision history.');
     if (note.editSession !== undefined && (typeof note.editSession !== 'string' || !/^[a-zA-Z0-9-]{1,80}$/.test(note.editSession))) throw new Error('Invalid edit session.');
     return { id: note.id, url: pageKey(note.url), title: note.title, text: note.text, answer: note.answer, link: link(note.link, note.id),
-      history: (note.history || []).map(revision), ...(note.editSession ? { editSession: note.editSession } : {}),
+      history: (note.history || []).map(revision), ...(note.statusMode ? { statusMode: note.statusMode } : {}), ...(note.editSession ? { editSession: note.editSession } : {}),
       createdAt: note.createdAt, updatedAt: note.updatedAt, kind: note.kind === 'note' ? 'comment' : note.kind, status: note.status,
       anchor: note.anchor ? { exact: note.anchor.exact, prefix: note.anchor.prefix, suffix: note.anchor.suffix, start: note.anchor.start } : null };
   }
   async function all() {
     const data = await chrome.storage.local.get(null);
-    return Object.entries(data).filter(([k]) => k.startsWith(prefix)).flatMap(([, v]) => {
+    const notes = Object.entries(data).filter(([k]) => k.startsWith(prefix)).flatMap(([, v]) => {
       try { return [validate(v)]; } catch { return []; }
-    }).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+    });
+    const linkedAnswers = new Set(notes.filter(n => n.link?.relation === 'answers').map(n => n.link.questionId));
+    return notes.map(note => ['question', 'both'].includes(note.kind) ? { ...note,
+      ...(!note.statusMode && !(note.status === 'answered' && !note.answer.trim()) ? { statusMode: 'auto' } : {}),
+      status: note.answer.trim() || linkedAnswers.has(note.id) || (note.statusMode !== 'auto' && note.status === 'answered') ? 'answered' : 'open'
+    } : note).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
   }
   async function save(note, { editSession } = {}) {
     let clean = validate(note);
     const previous = (await chrome.storage.local.get(prefix + clean.id))[prefix + clean.id];
-    if (previous) {
-      const old = validate(previous);
+    const old = previous ? validate(previous) : null;
+    // Old manual resolutions are preserved until their answer or type is edited.
+    if (!old || clean.statusMode === 'auto' || clean.answer !== old.answer || clean.kind !== old.kind) {
+      clean.statusMode = 'auto';
+      clean.status = ['question', 'both'].includes(clean.kind) && clean.answer.trim() ? 'answered' : 'open';
+    } else clean.status = old.status;
+    if (old) {
       const changed = ['text', 'answer', 'kind', 'status'].some(k => old[k] !== clean[k]) || JSON.stringify(old.link) !== JSON.stringify(clean.link);
       // Repeated autosaves from one editor session are one revision, not keystroke history.
       const history = changed && (!editSession || old.editSession !== editSession) ? [...old.history, revision(old)] : old.history;

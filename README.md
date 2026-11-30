@@ -23,17 +23,19 @@ The folder name and internal storage keys are retained for compatibility with th
 1. Open a supported HTML page. Line Notes loads automatically with the notes column collapsed. Click the extension icon, page-edge button, or **Alt+Shift+M** to toggle the column.
 2. Select a passage. A compact, icons-only toolbar appears beside the selection (hover over an icon for its label): **Comment**, **Question**, or **Highlight**. **Highlight** immediately colors only the selected passage, without an editor, hover note, or inline marker. It persists in the browser; use the notes column or Review to find or delete it. You can also right-click selected text → **Comment / question on this passage**.
 3. Write your thought. It autosaves after an 800 ms pause; **Saved in this browser** confirms completion. **Done** saves immediately and closes the editor. A small marker appears just above the end of the highlighted line.
-4. Hover over the highlighted text or its marker to preview the thought and its dates. Hover previews stay 260 px wide and at most 180 px tall, with internal scrolling for long notes; only very small windows constrain them further. Click to reopen it. **Edit / reply** adds an answer or follow-up. Questions and earlier Both entries can be marked **Answered**, then reopened by unchecking it.
+4. Hover over the highlighted text or its marker to preview the thought and its dates. Hover previews stay 260 px wide and at most 180 px tall, with internal scrolling for long notes; only very small windows constrain them further. Click to reopen it. **Answer** opens a focused answer box immediately, from a question’s card, hover preview, or the side panel. Type your answer and it autosaves; the question becomes **Answered** automatically. **Edit answer** updates it later. **Edit / reply** remains available for changing the question or adding a comment follow-up.
 5. Close the popover with **Close**, ×, Escape, or a click outside. Saved changes are kept. Pending unsaved edits require an explicit discard, so an accidental click does not erase your writing.
 6. Created and updated dates appear on saved notes. **Edit history** keeps the earlier version when you return to edit a note, including its answer and status. Autosaves within one editing session are grouped into a single revision.
 
 The popover and marker follow the passage on scroll and resize. When the passage is off-screen, its popover hides and reappears when it returns. Notes on overlapping passages can be opened from the highlight; nearby markers combine into a count with previous/next controls. Highlights do not rewrite the original HTML.
 
+![Answer a question directly](preview-quick-answer.png)
+
 ### Connect a thought to a question
 
 When a page has at least two **Question** entries (earlier **Both** entries also count) (including the one you are writing), the editor offers a collapsed **Link to a question** control. Choose another question on that page, then **Relates to this question** or **Answers this question**. A comment can also link once the page has two questions.
 
-There is one optional connection per note. It autosaves with your writing and appears on both notes; click the linked thought to revisit it. Select **No link** to remove it. Question status remains your choice: use **Answered** on the question when you consider it resolved. Existing connections stay editable if the question count drops. If a linked note is deleted, its saved question text remains as an unavailable reference. Links and link changes are included in backups and edit history.
+There is one optional connection per note. It autosaves with your writing and appears on both notes; click the linked thought to revisit it. Select **No link** to remove it. Choosing **Answers this question** automatically marks the linked question answered; **Related** does not. Removing the last answer or answer link reopens it automatically, unless another answer remains. Older manually resolved questions keep their saved status. Existing connections stay editable if the question count drops. If a linked note is deleted, its saved question text remains as an unavailable reference. Links and link changes are included in backups and edit history.
 
 ![Linking a thought to a question](preview-question-link.png)
 

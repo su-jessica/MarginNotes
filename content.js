@@ -66,7 +66,10 @@
       if (U.hasQuestion(note)) row.append(U.el('span', `badge ${note.status}`, note.status === 'answered' ? 'Answered' : 'Open'));
       article.append(row, U.el('p', 'body', note.text));
       if (note.answer) article.append(U.el('div', 'answer', note.answer));
-      article.append(U.timestamps(note), U.button('Open / edit', () => leave(() => showNotes([note.id])))); preview.append(article);
+      article.append(U.timestamps(note));
+      const actions = U.el('div', 'row');
+      if (U.hasQuestion(note)) actions.append(U.button(note.answer.trim() ? 'Edit answer' : 'Answer', () => leave(() => begin(note, { answerMode: true }))));
+      actions.append(U.button('Open / edit', () => leave(() => showNotes([note.id])))); article.append(actions); preview.append(article);
     }
     attach(preview, visibleRect(ranges.get(found[0].id)));
   }
@@ -146,7 +149,7 @@
     const sorted = [...notes].sort((a, b) => (a.anchor?.start ?? Infinity) - (b.anchor?.start ?? Infinity));
     const visible = sorted.filter(n => M.matches(n, dockFilter.search.value, dockFilter.filter.value));
     for (const note of visible) {
-      const card = U.card(note, { notes, openNote: n => leave(() => jump(n.id)), edit: n => leave(() => { if (n.anchor && ranges.has(n.id)) jump(n.id, false); begin(n); }),
+      const card = U.card(note, { notes, openNote: n => leave(() => jump(n.id)), edit: (n, options) => leave(() => { if (n.anchor && ranges.has(n.id)) jump(n.id, false); begin(n, options); }),
         jump: n => leave(() => jump(n.id)), remove: async n => { await M.remove(n.id); if (activeId === n.id) close(); await refresh(); } });
       card.dataset.active = String(dockActiveIds.includes(note.id));
       dockList.append(card);
@@ -302,7 +305,7 @@
     // Keep the draft in view even when the new selection is elsewhere.
     popover.hidden = false;
   }
-  function begin(note) {
+  function begin(note, { answerMode = false } = {}) {
     hidePreview(); draft?.dispose(); ignoreSelectionUntil = performance.now() + 500;
     toast.hidden = true;
     selected = null; selectionBar.hidden = true;
@@ -311,8 +314,8 @@
     const editor = U.el('div', 'editor'); content.replaceChildren(editor);
     draft = U.editor(editor, note, async updated => {
       await M.save(updated); draft = null; await refresh(); showNotes([updated.id]);
-    }, () => leave(() => note.text ? showNotes([note.id]) : close()), { inline: true, notes });
-    popover.hidden = false; position(); editor.querySelector('textarea').focus({ preventScroll: true });
+    }, () => leave(() => note.text ? showNotes([note.id]) : close()), { inline: true, notes, answerMode });
+    popover.hidden = false; position(); editor.querySelector(answerMode ? 'details textarea' : 'textarea').focus({ preventScroll: true });
   }
   function showNotes(ids, index = 0) {
     hidePreview(); draft?.dispose(); ignoreSelectionUntil = performance.now() + 500;
