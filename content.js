@@ -18,7 +18,7 @@
     .popover-head{padding:9px 12px;border-bottom:1px solid #eef0e8}.popover-head button{padding:3px 7px;font-size:11px;border:0;color:#70776a}
     .popover .card{border:0;border-radius:0;padding:14px}.popover .editor{padding:12px 14px;background:transparent}.popover .body{margin-top:10px}
     .selection{display:flex;gap:2px;padding:6px;background:#fff;border:1px solid #e2e4df;border-radius:28px;box-shadow:0 3px 16px #243a2926}
-    .selection button{display:flex;align-items:center;gap:6px;padding:8px 10px;border:0;border-radius:20px;font-size:12px;background:transparent}.selection button svg{width:19px;height:19px;stroke:#515b50}.selection button:hover{background:#eaf0e5}
+    .selection button{display:flex;align-items:center;justify-content:center;width:36px;height:36px;padding:8px;border:0;border-radius:20px;font-size:12px;background:transparent}.selection button svg{width:19px;height:19px;stroke:#515b50}.selection button:hover{background:#eaf0e5}
     .marker{padding:0;width:20px;height:18px;border:1px solid #c9d2be;border-radius:5px;font:600 10px system-ui;color:#47613f;background:#f0f5e9;box-shadow:0 1px 3px #243a2915;opacity:.9}.marker:hover,.marker:focus{opacity:1;background:#dfeacd}
     .marker.question{background:#fbf0c9;color:#786323;border-color:#ddc989}.marker.both{background:#efe6f7;color:#77538a;border-color:#d6c0e3}.marker.answered{background:#e5efdf;color:#3f5e40;border-color:#bdcdb3}
     .toast{left:50%;bottom:22px;transform:translateX(-50%);border:1px solid #d9ded0;padding:10px 13px;border-radius:9px;box-shadow:0 3px 18px #243a2920;max-width:calc(100vw - 24px)}
@@ -353,7 +353,7 @@
         } catch (err) { tell(`Could not save highlight: ${err.message}`); }
       });
     });
-    action.setAttribute('aria-label', label); action.title = label; action.append(icon(kind), U.el('span', '', label)); selectionBar.append(action);
+    action.setAttribute('aria-label', label); action.title = label; action.append(icon(kind)); selectionBar.append(action);
   }
   function offer(captured) {
     selected = captured?.anchor || null; selectionRange = captured?.range || null;
